@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Тест: {{ attempt.test.title }} - CPP & Path{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Прогресс бар -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="card-title mb-0">Прогресс: {{ answered_count }}/{{ total_questions }}</h5>
+                        <span class="badge bg-primary">{{ attempt.test.title }}</span>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar" role="progressbar" 
+                             aria-valuenow="{{ progress }}" 
+                             aria-valuemin="0" 
+                             aria-valuemax="100">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Вопрос -->
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h4 class="mb-0">Вопрос {{ answered_count|add:1 }} из {{ total_questions }}</h4>
+                </div>
+                <div class="card-body">
+                    <div class="question-content mb-4">
+                        <h5 class="question-text">{{ question.question_text }}</h5>
+                        
+                        {% if question.code_snippet %}
+                        <div class="code-block mt-3">
+                            <div class="code-header">
+                                <span>Фрагмент кода</span>
+                            </div>
+                            <pre><code class="language-cpp">{{ question.code_snippet }}</code></pre>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        {% if question.question_type == 'single' %}
+                            <div class="answers-single">
+                                {% for answer in question.answers.all %}
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="radio" 
+                                           name="answers" id="answer{{ answer.id }}" 
+                                           value="{{ answer.id }}" required>
+                                    <label class="form-check-label" for="answer{{ answer.id }}">
+                                        {{ answer.answer_text }}
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            
+                        {% elif question.question_type == 'multiple' %}
+                            <div class="answers-multiple">
+                                {% for answer in question.answers.all %}
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" 
+                                           name="answers" id="answer{{ answer.id }}" 
+                                           value="{{ answer.id }}">
+                                    <label class="form-check-label" for="answer{{ answer.id }}">
+                                        {{ answer.answer_text }}
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            
+                        {% elif question.question_type == 'code' %}
+                            <div class="answer-code">
+                                <textarea name="code_answer" class="form-control" rows="10" 
+                                          placeholder="Напишите ваш код здесь..." required></textarea>
+                            </div>
+                        {% endif %}
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                {% if answered_count|add:1 == total_questions %}Завершить тест{% else %}Следующий вопрос{% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

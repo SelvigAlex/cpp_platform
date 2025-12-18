@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}Главная - CPP & Path{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Герой секция -->
+            <div class="text-center mb-5">
+                <h1 class="display-4 fw-bold text-primary mb-4">🚀 CPP & Path</h1>
+                <p class="lead mb-4">Изучайте C++ от основ до продвинутых тем. Практикуйтесь с тестами и задачами.</p>
+                
+                {% if not user.is_authenticated %}
+                <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                    <a href="{% url 'register' %}" class="btn btn-primary btn-lg me-md-2">Начать обучение</a>
+                    <a href="{% url 'login' %}" class="btn btn-outline-secondary btn-lg">Войти</a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Быстрые ссылки -->
+            <div class="row mb-5">
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 card-hover text-center">
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <i class="fas fa-tasks fa-3x text-warning"></i>
+                            </div>
+                            <h3 class="h4">Теория</h3>
+                            <p class="text-muted">Изучите основы C++ и продвинутые концепции с подробными объяснениями и примерами кода.</p>
+                            <a href="{% url 'theory_list' %}" class="btn btn-outline-primary">Изучать</a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 card-hover text-center">
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <i class="fas fa-question-circle fa-3x text-success"></i>
+                            </div>
+                            <h3 class="h4">Тесты</h3>
+                            <p class="text-muted">Проверьте свои знания с помощью интерактивных тестов разных уровней сложности.</p>
+                            {% if user.is_authenticated %}
+                                <a href="{% url 'test_list' %}" class="btn btn-outline-success">Пройти тесты</a>
+                            {% else %}
+                                <a href="{% url 'login' %}" class="btn btn-outline-success">Войти для тестов</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 card-hover text-center">
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <i class="fas fa-book fa-3x text-primary"></i>
+                            </div>
+                            <h3 class="h4">Задачи</h3>
+                            <p class="text-muted">Решайте практические задачи по программированию для закрепления материала.</p>
+                            {% if user.is_authenticated %}
+                                <a href="{% url 'task_list' %}" class="btn btn-outline-success">Решить задачи</a>
+                            {% else %}
+                                <a href="{% url 'login' %}" class="btn btn-outline-success">Войти для задач</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Статистика для авторизованных пользователей -->
+            <!-- {% if user.is_authenticated %}
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            <h3 class="h5 mb-0">📈 Ваша активность</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="row text-center">
+                                <div class="col-md-3 mb-3">
+                                    <div class="h4 text-primary mb-1">0</div>
+                                    <small class="text-muted">Пройдено тестов</small>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <div class="h4 text-success mb-1">0%</div>
+                                    <small class="text-muted">Средний результат</small>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <div class="h4 text-info mb-1">0</div>
+                                    <small class="text-muted">Изучено тем</small>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <div class="h4 text-warning mb-1">0</div>
+                                    <small class="text-muted">Решено задач</small>
+                                </div>
+                            </div>
+                            <div class="text-center mt-3">
+                                <a href="{% url 'test_list' %}" class="btn btn-primary">Начать новый тест</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %} -->
+
+            <!-- Информация о платформе -->
+            <div class="row mt-5">
+                <div class="col-12">
+                    <div class="text-center">
+                        <h2 class="h3 mb-4">Почему CPP & Path?</h2>
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <h4>🎯 Практический подход</h4>
+                                <p class="text-muted">Теория подкреплена практическими заданиями и тестами</p>
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <h4>📚 Структурированное обучение</h4>
+                                <p class="text-muted">От простого к сложному с четкой последовательностью</p>
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <h4>💻 Реальные примеры</h4>
+                                <p class="text-muted">Работающие примеры кода и лучшие практики</p>
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <h4>🚀 Прогресс отслеживание</h4>
+                                <p class="text-muted">Следите за своим развитием и улучшайте навыки</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

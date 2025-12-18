@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}Результаты: {{ attempt.test.title }} - CPP & Path{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Статистика теста -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h2 class="h4 mb-0">Результаты теста</h2>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <div class="display-6 fw-bold 
+                                {% if attempt.percentage >= 80 %}text-success
+                                {% elif attempt.percentage >= 60 %}text-warning
+                                {% else %}text-danger{% endif %}">
+                                {{ attempt.percentage|floatformat:1 }}%
+                            </div>
+                            <small class="text-muted">Общий результат</small>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="display-6 fw-bold text-primary">
+                                {{ attempt.score }}/{{ attempt.max_score }}
+                            </div>
+                            <small class="text-muted">Правильных ответов</small>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="display-6 fw-bold text-info">
+                                {{ attempt.time_spent }} сек
+                            </div>
+                            <small class="text-muted">Затраченное время</small>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="display-6 fw-bold text-secondary">
+                                {{ attempt.completed_at|date:"d.m.Y" }}
+                            </div>
+                            <small class="text-muted">Дата завершения</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Детали по вопросам -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="h5 mb-0">Детали ответов</h3>
+                </div>
+                <div class="card-body">
+                    {% for user_answer in user_answers %}
+                    <div class="question-result mb-4 p-3 border rounded {% if user_answer.is_correct %}border-success bg-light{% else %}border-danger{% endif %}">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="mb-0">Вопрос {{ forloop.counter }}</h6>
+                            <span class="badge {% if user_answer.is_correct %}bg-success{% else %}bg-danger{% endif %}">
+                                {% if user_answer.is_correct %}✓ Правильно{% else %}✗ Неправильно{% endif %}
+                            </span>
+                        </div>
+                        
+                        <p class="mb-3"><strong>{{ user_answer.question.question_text }}</strong></p>
+                        
+                        {% if user_answer.question.code_snippet %}
+                        <div class="code-block mb-3">
+                            <div class="code-header">
+                                <span>Фрагмент кода</span>
+                            </div>
+                            <pre><code class="language-cpp">{{ user_answer.question.code_snippet }}</code></pre>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Ваш ответ:</strong></p>
+                                {% if user_answer.question.question_type == 'code' %}
+                                    {% if user_answer.selected_answers.first %}
+                                    <pre class="bg-dark text-light p-2 rounded"><code>{{ user_answer.selected_answers.first.answer_text }}</code></pre>
+                                    {% else %}
+                                    <p class="text-muted">Ответ не предоставлен</p>
+                                    {% endif %}
+                                {% else %}
+                                    <ul class="list-unstyled">
+                                        {% for answer in user_answer.selected_answers.all %}
+                                        <li class="{% if answer.is_correct %}text-success fw-bold{% else %}text-danger{% endif %}">
+                                            {{ answer.answer_text }}
+                                        </li>
+                                        {% empty %}
+                                        <li class="text-muted">Ответ не выбран</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Правильные ответы:</strong></p>
+                                <ul class="list-unstyled">
+                                    {% for answer in user_answer.question.answers.all %}
+                                        {% if answer.is_correct %}
+                                        <li class="text-success fw-bold">{{ answer.answer_text }}</li>
+                                        {% endif %}
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        {% if user_answer.question.explanation %}
+                        <div class="alert alert-info mt-3 mb-0">
+                            <strong>Объяснение:</strong> {{ user_answer.question.explanation }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4">
+                        <p class="text-muted">Нет данных об ответах.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Действия -->
+            <div class="text-center mt-4">
+                <a href="{% url 'test_detail' attempt.test.id %}" class="btn btn-primary me-2">
+                    Пройти тест снова
+                </a>
+                <a href="{% url 'test_list' %}" class="btn btn-outline-secondary">
+                    К списку тестов
+                </a>
+                <a href="{% url 'profile' %}" class="btn btn-outline-info ms-2">
+                    Мой статистика
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

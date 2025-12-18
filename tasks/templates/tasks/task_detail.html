@@ -1,0 +1,283 @@
+
+{% extends 'base.html' %}
+
+{% load static %}
+{% load static_helpers %}
+{% block title %}{{ task.title }} - CPP & Path{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Левая колонка - описание задачи -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">{{ task.title }}</h4>
+                    <span class="badge
+                        {% if task.difficulty == 'easy' %}bg-success
+                        {% elif task.difficulty == 'medium' %}bg-warning
+                        {% else %}bg-danger{% endif %}">
+                        {{ task.get_difficulty_display }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <h5>📖 Описание задачи</h5>
+                        <div class="content">
+                            {{ task.description|linebreaks }}
+                        </div>
+                    </div>
+
+                    {% if visible_test_cases %}
+                    <div class="mb-4">
+                        <h5>🧪 Примеры тестов</h5>
+                        {% for test_case in visible_test_cases %}
+                        <div class="code-block mb-3">
+                            <div class="code-header">
+                                <span>Пример {{ forloop.counter }}</span>
+                            </div>
+                            <div class="p-3">
+                                <strong>Входные данные:</strong>
+                                <pre class="mb-2"><code>{{ test_case.input_data }}</code></pre>
+                                <strong>Ожидаемый вывод:</strong>
+                                <pre><code>{{ test_case.expected_output }}</code></pre>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Прогресс пользователя -->
+                    {% if user.is_authenticated %}
+                    <div class="alert
+                        {% if user_progress.is_solved %}alert-success
+                        {% elif user_progress.attempts_count > 0 %}alert-warning
+                        {% else %}alert-info{% endif %}">
+                        {% if user_progress.is_solved %}
+                        <strong>✅ Задача решена!</strong>
+                        <br>Вы решили эту задачу {{ user_progress.solved_at|date:"d.m.Y" }}
+                        {% elif user_progress.attempts_count > 0 %}
+                        <strong>🔄 Задача в процессе решения</strong>
+                        <br>Количество попыток: {{ user_progress.attempts_count }}
+                        {% else %}
+                        <strong>📝 Задача еще не решалась</strong>
+                        <br>Начните с написания кода в редакторе справа
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Правая колонка - редактор кода -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">👨‍💻 Редактор кода</h5>
+                </div>
+                <div class="card-body p-0">
+                    <form method="post" id="codeForm">
+                        {% csrf_token %}
+                        <div class="code-editor">
+                            <div class="code-header bg-secondary text-white d-flex justify-content-between align-items-center px-3 py-2">
+                                <span>main.cpp</span>
+                                <button type="button" class="btn btn-sm btn-outline-light" onclick="resetCode()">
+                                    🔄 Сбросить
+                                </button>
+                            </div>
+                            {{ form.code }}
+                        </div>
+
+                        <div class="card-footer">
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-success btn-lg">
+                                    🚀 Запустить код
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- История решений -->
+            {% if solutions %}
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">📊 История решений</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% for solution in solutions %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="{% if solution.is_correct %}text-success{% else %}text-danger{% endif %}">
+                                    {% if solution.is_correct %}✅ Правильно{% else %}❌ Ошибка{% endif %}
+                                </span>
+                                <small class="text-muted">{{ solution.submitted_at|date:"d.m.Y H:i" }}</small>
+                            </div>
+                            <small class="text-muted">Попытка {{ solution.attempts }}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{# Merged JS moved into CodeMirror block below to avoid duplicate 'extra_js' blocks #}
+
+{% block extra_js %}
+<script>
+// Define Prism fallback function first so both branches can call it
+function enablePrismMirrorForTaskDetail(textareaSelector) {
+    document.addEventListener('DOMContentLoaded', function() {
+        const textarea = document.querySelector(textareaSelector);
+        if (!textarea) return;
+
+        const initialCode = `#include <iostream>\nusing namespace std;\n\nint main() {\n    // Напишите ваше решение здесь\n\n    return 0;\n}`;
+
+        // Create container for mirrored highlighted view
+        const highlightPre = document.createElement('pre');
+        highlightPre.className = 'language-cpp code-block';
+        const highlightCode = document.createElement('code');
+        highlightCode.className = 'language-cpp';
+        highlightPre.appendChild(highlightCode);
+
+        // Style the textarea to sit on top of the highlighted code and be transparent
+        textarea.style.position = 'absolute';
+        textarea.style.top = '0';
+        textarea.style.left = '0';
+        textarea.style.width = '100%';
+        textarea.style.height = '420px';
+        textarea.style.background = 'transparent';
+        textarea.style.color = 'transparent';
+        textarea.style.caretColor = 'white';
+        textarea.style.resize = 'vertical';
+        textarea.style.zIndex = '2';
+        textarea.style.padding = '1rem';
+        textarea.style.border = 'none';
+        textarea.style.outline = 'none';
+        textarea.style.fontFamily = 'Consolas, Monaco, "Courier New", monospace';
+        textarea.style.fontSize = '14px';
+
+        // Wrap highlightPre to match existing .code-editor layout
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-editor-wrapper';
+        wrapper.style.position = 'relative';
+        wrapper.appendChild(highlightPre);
+        wrapper.appendChild(textarea);
+
+        // Insert wrapper into DOM in place of original textarea (textarea already in form)
+        textarea.parentNode.insertBefore(wrapper, textarea);
+
+        // Initialize content
+        function updateHighlight() {
+            highlightCode.textContent = textarea.value || '';
+            if (window.Prism && typeof Prism.highlightElement === 'function') {
+                Prism.highlightElement(highlightCode);
+            }
+        }
+
+        // Initial highlight
+        if (!textarea.value) textarea.value = initialCode;
+        updateHighlight();
+
+        // Sync on input and scroll
+        textarea.addEventListener('input', updateHighlight);
+        textarea.addEventListener('scroll', function() {
+            highlightPre.scrollTop = textarea.scrollTop;
+            highlightPre.scrollLeft = textarea.scrollLeft;
+        });
+
+        // Reset code function
+        window.resetCode = function() {
+            textarea.value = initialCode;
+            updateHighlight();
+        };
+    });
+}
+
+// Attempt to use local CodeMirror files if they exist (checked server-side via template tag).
+// If CodeMirror is not available, we call enablePrismMirrorForTaskDetail.
+</script>
+
+{% static_exists 'vendor/codemirror/codemirror.js' as has_codemirror %}
+{% static_exists 'vendor/codemirror/cm6-bundle.js' as has_cm6bundle %}
+{% if has_codemirror %}
+    <link rel="stylesheet" href="{% static 'vendor/codemirror/lib/codemirror.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/codemirror/theme/monokai.css' %}">
+    <script src="{% static 'vendor/codemirror/codemirror.js' %}"></script>
+    <script src="{% static 'vendor/codemirror/mode/clike/clike.js' %}"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const textarea = document.querySelector('textarea[name="code"]');
+        if (!textarea) return;
+
+        const initialCode = `#include <iostream>\nusing namespace std;\n\nint main() {\n    // Напишите ваше решение здесь\n\n    return 0;\n}`;
+
+        try {
+            if (typeof CodeMirror !== 'undefined' && CodeMirror.fromTextArea) {
+                const editor = CodeMirror.fromTextArea(textarea, {
+                    mode: 'text/x-c++src',
+                    lineNumbers: true,
+                    theme: 'monokai',
+                    indentUnit: 4,
+                    tabSize: 4,
+                    indentWithTabs: true,
+                    autofocus: false,
+                    lineWrapping: true,
+                });
+
+                editor.setSize('100%', 420);
+
+                const form = document.getElementById('codeForm');
+                if (form) {
+                    form.addEventListener('submit', function() {
+                        textarea.value = editor.getValue();
+                    });
+                }
+
+                window.resetCode = function() { editor.setValue(initialCode); };
+                if (!textarea.value) editor.setValue(initialCode);
+                return;
+            }
+        } catch (e) {
+            console.warn('CodeMirror init failed, falling back to Prism mirror', e);
+        }
+
+        // If CodeMirror not present or failed, enable Prism mirror
+        enablePrismMirrorForTaskDetail('textarea[name="code"]');
+    });
+    </script>
+{% elif has_cm6bundle %}
+    <!-- Load prebuilt CM6 bundle (user-built) -->
+    <script type="module" src="{% static 'vendor/codemirror/cm6-bundle.js' %}"></script>
+    <script>
+    // The CM6 bundle should export an `initCM6Editor` function that accepts textarea selector.
+    document.addEventListener('DOMContentLoaded', function(){
+        if(window.initCM6Editor && typeof window.initCM6Editor === 'function'){
+            window.initCM6Editor('textarea[name="code"]');
+        } else {
+            console.warn('CM6 bundle loaded but initCM6Editor not found; falling back to local editor.');
+            if(typeof initLocalEditor === 'function') initLocalEditor('textarea[name="code"]');
+        }
+    });
+    </script>
+{% else %}
+    <link rel="stylesheet" href="{% static 'css/editor.css' %}">
+    <script src="{% static 'js/editor.js' %}"></script>
+    <script>
+    // Initialize lightweight local editor (Prism-backed)
+    document.addEventListener('DOMContentLoaded', function(){
+        if(typeof initLocalEditor === 'function'){
+            initLocalEditor('textarea[name="code"]');
+        } else {
+            console.warn('Local editor script not found; textarea will be plain.');
+        }
+    });
+    </script>
+{% endif %}
+{% endblock %}

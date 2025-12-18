@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ test.title }} - CPP & Path{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h2 class="h4 mb-0">{{ test.title }}</h2>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-8">
+                            <p class="lead">{{ test.description }}</p>
+                            
+                            <div class="row mb-3">
+                                <div class="col-sm-6">
+                                    <strong>Категория:</strong>
+                                    <span class="badge bg-secondary">{{ test.category.name }}</span>
+                                </div>
+                                <div class="col-sm-6">
+                                    <strong>Сложность:</strong>
+                                    <span class="badge 
+                                        {% if test.difficulty == 'beginner' %}bg-success
+                                        {% elif test.difficulty == 'intermediate' %}bg-warning
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ test.get_difficulty_display }}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-sm-6">
+                                    <strong>Вопросов:</strong> {{ test.questions_count }}
+                                </div>
+                                <div class="col-sm-6">
+                                    <strong>Время:</strong> {{ test.time_limit }} минут
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if active_attempt %}
+                    <div class="alert alert-warning">
+                        <h5 class="alert-heading">⚠ У вас есть активная попытка</h5>
+                        <p>Вы начали этот тест {{ active_attempt.started_at|timesince }} назад.</p>
+                        <a href="{% url 'test_attempt' active_attempt.id %}" class="btn btn-warning">
+                            Продолжить тест
+                        </a>
+                    </div>
+                    {% endif %}
+
+                    <form method="post" class="mt-4">
+                        {% csrf_token %}
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                {% if active_attempt %}Начать заново{% else %}Начать тест{% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            {% if user_attempts %}
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h3 class="h5 mb-0">Ваши предыдущие попытки</h3>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Дата</th>
+                                    <th>Результат</th>
+                                    <th>Баллы</th>
+                                    <th>Время</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for attempt in user_attempts %}
+                                <tr>
+                                    <td>{{ attempt.completed_at|date:"d.m.Y H:i" }}</td>
+                                    <td>
+                                        <div class="progress-table">
+                                            <div class="progress-bar
+                                                    {{ attempt.percentage|floatformat:0 }}%>
+                                            </div>
+                                        <span class="progress-text">{{ attempt.percentage|floatformat:0 }}%</div>
+                                    </td>
+                                    <td>{{ attempt.score }}/{{ attempt.max_score }}</td>
+                                    <td>{{ attempt.time_spent }} сек</td>
+                                    <td>
+                                        <a href="{% url 'test_results' attempt.id %}" class="btn btn-sm btn-outline-primary">
+                                            Детали
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

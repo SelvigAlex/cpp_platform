@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}Статистика задач - CPP & Path{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="display-5 mb-4">📊 Статистика решения задач</h1>
+        </div>
+    </div>
+
+    <!-- Общая статистика -->
+    <div class="row mb-5">
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h2 class="display-6 text-primary">{{ solved_tasks }}/{{ total_tasks }}</h2>
+                    <p class="text-muted">Решено задач</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h2 class="display-6 text-success">{{ attempts_count }}</h2>
+                    <p class="text-muted">Всего попыток</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h2 class="display-6 text-warning">
+                        {% if total_tasks > 0 %}{{ solved_tasks|floatformat:0 }}%{% else %}0%{% endif %}
+                    </h2>
+                    <p class="text-muted">Общий прогресс</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h2 class="display-6 text-info">
+                        {% if attempts_count > 0 %}{{ solved_tasks|floatformat:1 }}{% else %}0{% endif %}
+                    </h2>
+                    <p class="text-muted">Среднее решений на задачу</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статистика по сложности -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="h5 mb-0">📈 Прогресс по сложности</h3>
+                </div>
+                <div class="card-body">
+                    {% for stat in difficulty_stats %}
+                    <div class="row align-items-center mb-3">
+                        <div class="col-md-2">
+                            <span class="badge 
+                                {% if stat.difficulty == 'easy' %}bg-success
+                                {% elif stat.difficulty == 'medium' %}bg-warning
+                                {% else %}bg-danger{% endif %}">
+                                {{ stat.difficulty|title }}
+                            </span>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="progress" style="height: 20px;">
+                                <div class="progress-bar 
+                                    {% if stat.difficulty == 'easy' %}bg-success
+                                    {% elif stat.difficulty == 'medium' %}bg-warning
+                                    {% else %}bg-danger{% endif %}" 
+                                    style="width: {{ stat.percentage }}%">
+                                    <span class="progress-text">{{ stat.percentage|floatformat:0 }}%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted">{{ stat.solved }}/{{ stat.total }} решено</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Недавно решенные задачи -->
+    {% if recently_solved %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="h5 mb-0">✅ Недавно решенные задачи</h3>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Задача</th>
+                                    <th>Сложность</th>
+                                    <th>Дата решения</th>
+                                    <th>Попыток</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for progress in recently_solved %}
+                                <tr>
+                                    <td>{{ progress.task.title }}</td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if progress.task.difficulty == 'easy' %}bg-success
+                                            {% elif progress.task.difficulty == 'medium' %}bg-warning
+                                            {% else %}bg-danger{% endif %}">
+                                            {{ progress.task.get_difficulty_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ progress.solved_at|date:"d.m.Y H:i" }}</td>
+                                    <td>{{ progress.attempts_count }}</td>
+                                    <td>
+                                        <a href="{% url 'task_detail' progress.task.id %}" class="btn btn-sm btn-outline-primary">
+                                            Посмотреть
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Пустая статистика -->
+    {% if solved_tasks == 0 %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <h4 class="text-muted">📝 У вас еще нет решенных задач</h4>
+                    <p class="text-muted">Начните решать задачи, чтобы увидеть здесь свою статистику!</p>
+                    <a href="{% url 'task_list' %}" class="btn btn-primary mt-3">
+                        Начать решать задачи
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
